@@ -1,0 +1,19 @@
+
+services:
+  postgres:
+    image: postgres:17
+    container_name: gerenciador_veiculos_db
+
+    environment:
+      POSTGRES_DB: gerenciador_veiculos
+      POSTGRES_USER: veiculos
+      POSTGRES_PASSWORD: dev123
+
+    ports:
+      - "5438:5432"
+
+    volumes:
+      - dados_veiculos:/var/lib/postgresql/data
+
+volumes:
+  dados_veiculos:
