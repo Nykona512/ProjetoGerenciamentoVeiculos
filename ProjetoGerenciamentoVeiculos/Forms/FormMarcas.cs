@@ -1,5 +1,6 @@
 ﻿using ProjetoGerenciamentoVeiculos.Models;
 using ProjetoGerenciamentoVeiculos.Services;
+using ProjetoGerenciamentoVeiculos.Utils;
 
 namespace ProjetoGerenciamentoVeiculos.Forms
 {
@@ -67,7 +68,7 @@ namespace ProjetoGerenciamentoVeiculos.Forms
             }
             catch (Exception ex)
             {
-                MessageBox.Show(ex.Message, "Erro");
+                TratadorErros.Mostrar(ex);
             }
         }
 
@@ -94,7 +95,7 @@ namespace ProjetoGerenciamentoVeiculos.Forms
             }
             catch (Exception ex)
             {
-                MessageBox.Show(ex.Message, "Erro");
+                TratadorErros.Mostrar(ex);
             }
         }
 
@@ -130,7 +131,7 @@ namespace ProjetoGerenciamentoVeiculos.Forms
             }
             catch (Exception ex)
             {
-                MessageBox.Show(ex.Message, "Erro");
+                TratadorErros.Mostrar(ex);
             }
         }
 
@@ -150,7 +151,7 @@ namespace ProjetoGerenciamentoVeiculos.Forms
             }
             catch (Exception ex)
             {
-                MessageBox.Show(ex.Message, "Erro");
+                TratadorErros.Mostrar(ex);
             }
         }
 

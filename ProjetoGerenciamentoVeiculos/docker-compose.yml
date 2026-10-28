@@ -1,4 +1,3 @@
-
 services:
   postgres:
     image: postgres:17
@@ -10,10 +9,11 @@ services:
       POSTGRES_PASSWORD: dev123
 
     ports:
-      - "5438:5432"
+      - "127.0.0.1:5438:5432"
 
     volumes:
       - dados_veiculos:/var/lib/postgresql/data
+      - ./Database/01_criar_banco.sql:/docker-entrypoint-initdb.d/01_criar_banco.sql:ro
 
 volumes:
   dados_veiculos:

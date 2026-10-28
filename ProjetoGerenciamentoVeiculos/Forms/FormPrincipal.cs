@@ -153,5 +153,12 @@ namespace ProjetoGerenciamentoVeiculos.Forms
                 );
             }
         }
+
+        private void btnVeiculos_Click(object sender, EventArgs e)
+        {
+            using FormVeiculos tela = new FormVeiculos();
+
+            tela.ShowDialog();
+        }
     }
 }

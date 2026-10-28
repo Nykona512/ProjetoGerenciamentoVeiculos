@@ -40,8 +40,8 @@ CREATE TABLE IF NOT EXISTS log_transacao (
 -- O campo veiculo_codigo do log NAO possui chave estrangeira.
 -- Assim, o registro de auditoria continua existindo apos excluir o veiculo.
 
--- 4. Validacao do ano atual: CHECK nao deve depender do relogio.
--- A trigger verifica o limite dinamico em cada INSERT e UPDATE.
+-- 4. Validacao do ano atual: check nao deve depender do relogio.
+-- A trigger verifica o limite dinamico em cada insert e update.
 CREATE OR REPLACE FUNCTION validar_ano_veiculo()
 RETURNS TRIGGER AS $$
 BEGIN

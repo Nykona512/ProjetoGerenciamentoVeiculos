@@ -1,5 +1,5 @@
 -- Teste inicial do banco do Gerenciador de Veiculos
--- Todos os dados criados neste arquivo serao desfeitos com ROLLBACK.
+-- Todos os dados criados neste arquivo serao desfeitos com "rollback".
 
 BEGIN;
 
@@ -22,7 +22,7 @@ WHERE placa = 'TST1A23';
 DELETE FROM veiculo
 WHERE placa = 'TST1A23';
 
--- Deve exibir INSERT, UPDATE e DELETE do mesmo veiculo:
+-- Deve exibir insert, update e delete do mesmo veiculo:
 SELECT veiculo_codigo, operacao, data_hora
 FROM log_transacao
 ORDER BY codigo;
