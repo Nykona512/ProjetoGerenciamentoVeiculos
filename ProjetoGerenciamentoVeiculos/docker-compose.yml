@@ -4,12 +4,12 @@ services:
     container_name: gerenciador_veiculos_db
 
     environment:
-      POSTGRES_DB: gerenciador_veiculos
-      POSTGRES_USER: veiculos
-      POSTGRES_PASSWORD: dev123
+      POSTGRES_DB: ${VEICULOS_DB_NAME}
+      POSTGRES_USER: ${VEICULOS_DB_USER}
+      POSTGRES_PASSWORD: ${VEICULOS_DB_PASSWORD}
 
     ports:
-      - "127.0.0.1:5438:5432"
+      - "127.0.0.1:${VEICULOS_DB_PORT}:5432"
 
     volumes:
       - dados_veiculos:/var/lib/postgresql/data

@@ -13,9 +13,10 @@ TestResults/
 **/TestResults/
 *.trx
 
-# Credenciais locais
+# Configuracoes locais
 .env
 .env.*
+!.env.exemplo
 !.env.example
 **/appsettings.Local.json
 **/appsettings.Development.local.json

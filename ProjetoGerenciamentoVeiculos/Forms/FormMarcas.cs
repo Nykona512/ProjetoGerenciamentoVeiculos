@@ -32,7 +32,14 @@ namespace ProjetoGerenciamentoVeiculos.Forms
 
             dgvMarcas.CellClick += dgvMarcas_CellClick;
 
-            CarregarMarcas();
+            try
+            {
+                CarregarMarcas();
+            }
+            catch (Exception ex)
+            {
+                TratadorErros.Mostrar(ex);
+            }
         }
 
         // Atualiza a tabela com as marcas do PostgreSQL
