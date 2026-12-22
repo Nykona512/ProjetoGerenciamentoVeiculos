@@ -1,187 +1,106 @@
-﻿using ProjetoGerenciamentoVeiculos.Models;
+using ProjetoGerenciamentoVeiculos.Models;
 using ProjetoGerenciamentoVeiculos.Services;
-using ProjetoGerenciamentoVeiculos.Utils;
 
-namespace ProjetoGerenciamentoVeiculos.Forms
+namespace ProjetoGerenciamentoVeiculos.Forms;
+
+public partial class FormMarcas : Form
 {
-    public partial class FormMarcas : Form
+    private readonly MarcaService servico = new();
+
+    private Marca? MarcaSelecionada => dgvMarcas.SelectedRows.Count == 1
+        ? dgvMarcas.SelectedRows[0].DataBoundItem as Marca
+        : null;
+
+    public FormMarcas()
     {
-        private readonly MarcaService service = new MarcaService();
+        InitializeComponent();
+        Cadastro.ConfigurarTabela(dgvMarcas);
+        LimparCampos();
+    }
 
-        // Guarda o código da marca selecionada na tabela
-        private int? codigoSelecionado = null;
+    private async void FormMarcas_Shown(object? sender, EventArgs e)
+    {
+        await Cadastro.ExecutarAsync(this, lblStatus, CarregarMarcasAsync);
+        txtNome.Focus();
+    }
 
-        public FormMarcas()
-        {
-            InitializeComponent();
+    private async Task CarregarMarcasAsync()
+    {
+        dgvMarcas.DataSource = await servico.ListarAsync();
+        var codigo = dgvMarcas.Columns[nameof(Marca.Codigo)]!;
+        codigo.HeaderText = "Código";
+        codigo.FillWeight = 25;
+        LimparCampos();
+    }
 
-            // Configura a tabela
-            dgvMarcas.ReadOnly = true;
-            dgvMarcas.AllowUserToAddRows = false;
-            dgvMarcas.SelectionMode =
-                DataGridViewSelectionMode.FullRowSelect;
-            dgvMarcas.MultiSelect = false;
-            dgvMarcas.AutoSizeColumnsMode =
-                DataGridViewAutoSizeColumnsMode.Fill;
+    private void LimparCampos()
+    {
+        dgvMarcas.ClearSelection();
+        txtNome.Clear();
+        lblTitulo.Text = "Nova marca";
+        lblStatus.Text = dgvMarcas.Rows.Count == 0
+            ? "Informe o nome para cadastrar a primeira marca."
+            : "Selecione uma marca para alterar ou excluir.";
+        Cadastro.DestacarBotao(btnCadastrar, true);
+        Cadastro.DestacarBotao(btnAlterar, false);
+        btnExcluir.Enabled = false;
+    }
 
-            // Associa os botões aos seus métodos
-            btnCadastrar.Click += btnCadastrar_Click;
-            btnExcluir.Click += btnExcluir_Click;
-            btnLimpar.Click += btnLimpar_Click;
-            btnAtualizar.Click += btnAtualizar_Click;
-
-            dgvMarcas.CellClick += dgvMarcas_CellClick;
-
-            try
-            {
-                CarregarMarcas();
-            }
-            catch (Exception ex)
-            {
-                TratadorErros.Mostrar(ex);
-            }
-        }
-
-        // Atualiza a tabela com as marcas do PostgreSQL
-        private void CarregarMarcas()
-        {
-            dgvMarcas.DataSource = null;
-            dgvMarcas.DataSource = service.Listar();
-
-            dgvMarcas.ClearSelection();
-        }
-
-        // Limpa o campo e a seleção
-        private void LimparCampos()
-        {
-            txtNome.Clear();
-            codigoSelecionado = null;
-
-            dgvMarcas.ClearSelection();
-            txtNome.Focus();
-        }
-
-        // Cadastrar uma nova marca
-        private void btnCadastrar_Click(object sender, EventArgs e)
-        {
-            try
-            {
-                service.Cadastrar(txtNome.Text);
-
-                MessageBox.Show("Marca cadastrada com sucesso!");
-
-                CarregarMarcas();
-                LimparCampos();
-            }
-            catch (Exception ex)
-            {
-                TratadorErros.Mostrar(ex);
-            }
-        }
-
-        // Alterar uma marca existente
-        private void btnAlterar_Click(object sender, EventArgs e)
-        {
-            if (codigoSelecionado == null)
-            {
-                MessageBox.Show("Selecione uma marca primeiro.");
-                return;
-            }
-
-            try
-            {
-                service.Alterar(
-                    codigoSelecionado.Value,
-                    txtNome.Text
-                );
-
-                MessageBox.Show("Marca alterada com sucesso!");
-
-                CarregarMarcas();
-                LimparCampos();
-            }
-            catch (Exception ex)
-            {
-                TratadorErros.Mostrar(ex);
-            }
-        }
-
-        // Excluir a marca selecionada
-        private void btnExcluir_Click(object sender, EventArgs e)
-        {
-            if (codigoSelecionado == null)
-            {
-                MessageBox.Show("Selecione uma marca primeiro.");
-                return;
-            }
-
-            DialogResult resposta = MessageBox.Show(
-                "Deseja realmente excluir esta marca?",
-                "Confirmar exclusão",
-                MessageBoxButtons.YesNo,
-                MessageBoxIcon.Question
-            );
-
-            if (resposta != DialogResult.Yes)
-            {
-                return;
-            }
-
-            try
-            {
-                service.Excluir(codigoSelecionado.Value);
-
-                MessageBox.Show("Marca excluída com sucesso!");
-
-                CarregarMarcas();
-                LimparCampos();
-            }
-            catch (Exception ex)
-            {
-                TratadorErros.Mostrar(ex);
-            }
-        }
-
-        // Limpar
-        private void btnLimpar_Click(object sender, EventArgs e)
+    private void dgvMarcas_SelectionChanged(object? sender, EventArgs e)
+    {
+        if (MarcaSelecionada is not Marca marca)
         {
             LimparCampos();
+            return;
         }
 
-        // Atualizar a tabela
-        private void btnAtualizar_Click(object sender, EventArgs e)
+        txtNome.Text = marca.Nome;
+        lblTitulo.Text = $"Editar marca #{marca.Codigo}";
+        lblStatus.Text = "Use Limpar para iniciar outro cadastro.";
+        Cadastro.DestacarBotao(btnCadastrar, false);
+        Cadastro.DestacarBotao(btnAlterar, true);
+        btnExcluir.Enabled = true;
+    }
+
+    private async void btnCadastrar_Click(object? sender, EventArgs e)
+    {
+        await GravarAsync(() => servico.CadastrarAsync(txtNome.Text), "Marca cadastrada.");
+    }
+
+    private async void btnAlterar_Click(object? sender, EventArgs e)
+    {
+        if (MarcaSelecionada is Marca marca)
+            await GravarAsync(() => servico.AlterarAsync(marca.Codigo, txtNome.Text), "Marca alterada.");
+    }
+
+    private async void btnExcluir_Click(object? sender, EventArgs e)
+    {
+        if (MarcaSelecionada is Marca marca && Cadastro.ConfirmarExclusao(this, $"a marca “{marca.Nome}”"))
+            await GravarAsync(() => servico.ExcluirAsync(marca.Codigo), "Marca excluída.");
+    }
+
+    private async Task GravarAsync(Func<Task> gravar, string mensagem)
+    {
+        await Cadastro.ExecutarAsync(this, lblStatus, async () =>
         {
-            try
-            {
-                CarregarMarcas();
-                LimparCampos();
-            }
-            catch (Exception ex)
-            {
-                TratadorErros.Mostrar(ex);
-            }
-        }
+            await gravar();
+            LimparCampos();
+            lblStatus.Text = mensagem + " Atualize a lista.";
+            await CarregarMarcasAsync();
+            lblStatus.Text = mensagem;
+        });
+        txtNome.Focus();
+    }
 
-        // Selecionar uma marca ao clicar na tabela
-        private void dgvMarcas_CellClick(
-            object sender,
-            DataGridViewCellEventArgs e)
-        {
-            if (e.RowIndex < 0)
-            {
-                return;
-            }
+    private void btnLimpar_Click(object? sender, EventArgs e)
+    {
+        LimparCampos();
+        txtNome.Focus();
+    }
 
-            Marca? marca =
-                dgvMarcas.Rows[e.RowIndex].DataBoundItem as Marca;
-
-            if (marca == null)
-            {
-                return;
-            }
-
-            codigoSelecionado = marca.Codigo;
-            txtNome.Text = marca.Nome;
-        }
+    private async void btnAtualizar_Click(object? sender, EventArgs e)
+    {
+        await Cadastro.ExecutarAsync(this, lblStatus, CarregarMarcasAsync);
+        txtNome.Focus();
     }
 }

@@ -1,129 +1,63 @@
-﻿using Npgsql;
 using ProjetoGerenciamentoVeiculos.Models;
 using ProjetoGerenciamentoVeiculos.Repositories;
 
-namespace ProjetoGerenciamentoVeiculos.Services
+namespace ProjetoGerenciamentoVeiculos.Services;
+
+public class VeiculoService
 {
-    public class VeiculoService
+    private readonly VeiculoRepository repositorio = new();
+
+    public static void Validar(Veiculo veiculo)
     {
-        private readonly VeiculoRepository repository;
+        ArgumentNullException.ThrowIfNull(veiculo);
 
-        public VeiculoService()
-        {
-            repository = new VeiculoRepository();
-        }
+        if (string.IsNullOrWhiteSpace(veiculo.Placa))
+            throw new ArgumentException("Informe a placa do veículo.");
 
-        // Validar os dados de um veículo
-        private void Validar(Veiculo veiculo)
-        {
-            if (string.IsNullOrWhiteSpace(veiculo.Placa))
-            {
-                throw new ArgumentException("A placa é obrigatória.");
-            }
+        if (veiculo.Placa.Trim().Length > 10)
+            throw new ArgumentException("Use até 10 caracteres para a placa.");
 
-            if (string.IsNullOrWhiteSpace(veiculo.Modelo))
-            {
-                throw new ArgumentException("O modelo é obrigatório.");
-            }
+        if (string.IsNullOrWhiteSpace(veiculo.Modelo))
+            throw new ArgumentException("Informe o modelo do veículo.");
 
-            if (veiculo.Ano < 1950 || veiculo.Ano > DateTime.Now.Year)
-            {
-                throw new ArgumentException(
-                    "O ano deve estar entre 1950 e o ano atual."
-                );
-            }
+        if (veiculo.Modelo.Trim().Length > 100)
+            throw new ArgumentException("Use até 100 caracteres para o modelo.");
 
-            if (veiculo.Marca == null || veiculo.Marca.Codigo <= 0)
-            {
-                throw new ArgumentException(
-                    "Selecione uma marca válida."
-                );
-            }
+        if (veiculo.Ano < 1950 || veiculo.Ano > DateTime.Today.Year)
+            throw new ArgumentException($"Informe um ano entre 1950 e {DateTime.Today.Year}.");
 
-            if (veiculo.Tipo != "CARRO" && veiculo.Tipo != "MOTO")
-            {
-                throw new ArgumentException(
-                    "O tipo do veículo é inválido."
-                );
-            }
-        }
+        if (veiculo.Marca is not { Codigo: > 0 })
+            throw new ArgumentException("Selecione uma marca.");
 
-        // Cadastrar veículo
-        public void Cadastrar(Veiculo veiculo)
-        {
-            Validar(veiculo);
+        if (veiculo.Tipo is not ("CARRO" or "MOTO"))
+            throw new ArgumentException("Selecione carro ou moto.");
+    }
 
-            veiculo.Placa = veiculo.Placa.Trim().ToUpper();
-            veiculo.Modelo = veiculo.Modelo.Trim();
+    public Task<List<Veiculo>> ListarAsync() => repositorio.ListarAsync();
 
-            try
-            {
-                repository.Inserir(veiculo);
-            }
-            catch (PostgresException ex) when (ex.SqlState == "23505")
-            {
-                throw new InvalidOperationException(
-                    "Já existe um veículo com essa placa.", ex
-                );
-            }
-            catch (PostgresException ex) when (ex.SqlState == "23503")
-            {
-                throw new InvalidOperationException(
-                    "A marca informada não existe.", ex
-                );
-            }
-        }
+    public Task CadastrarAsync(Veiculo veiculo)
+    {
+        PrepararParaGravacao(veiculo);
+        return repositorio.InserirAsync(veiculo);
+    }
 
-        // Listar veículos
-        public List<Veiculo> Listar()
-        {
-            return repository.Listar();
-        }
+    public async Task AlterarAsync(Veiculo veiculo)
+    {
+        PrepararParaGravacao(veiculo);
+        if (!await repositorio.AlterarAsync(veiculo))
+            throw new InvalidOperationException("Veículo não encontrado. Atualize a lista.");
+    }
 
-        // Alterar veículo
-        public void Alterar(Veiculo veiculo)
-        {
-            Validar(veiculo);
+    public async Task ExcluirAsync(int codigo)
+    {
+        if (!await repositorio.ExcluirAsync(codigo))
+            throw new InvalidOperationException("Veículo não encontrado. Atualize a lista.");
+    }
 
-            veiculo.Placa = veiculo.Placa.Trim().ToUpper();
-            veiculo.Modelo = veiculo.Modelo.Trim();
-
-            try
-            {
-                bool alterou = repository.Alterar(veiculo);
-
-                if (!alterou)
-                {
-                    throw new InvalidOperationException(
-                        "Veículo não encontrado."
-                    );
-                }
-            }
-            catch (PostgresException ex) when (ex.SqlState == "23505")
-            {
-                throw new InvalidOperationException(
-                    "Já existe um veículo com essa placa.", ex
-                );
-            }
-            catch (PostgresException ex) when (ex.SqlState == "23503")
-            {
-                throw new InvalidOperationException(
-                    "A marca informada não existe.", ex
-                );
-            }
-        }
-
-        // Excluir veículo
-        public void Excluir(int codigo)
-        {
-            bool excluiu = repository.Excluir(codigo);
-
-            if (!excluiu)
-            {
-                throw new InvalidOperationException(
-                    "Veículo não encontrado."
-                );
-            }
-        }
+    private static void PrepararParaGravacao(Veiculo veiculo)
+    {
+        Validar(veiculo);
+        veiculo.Placa = veiculo.Placa.Trim().ToUpperInvariant();
+        veiculo.Modelo = veiculo.Modelo.Trim();
     }
 }

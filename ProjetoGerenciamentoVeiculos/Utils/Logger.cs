@@ -1,46 +1,25 @@
-﻿using System.Diagnostics;
+using System.Diagnostics;
 
-namespace ProjetoGerenciamentoVeiculos.Utils
+namespace ProjetoGerenciamentoVeiculos.Utils;
+
+internal static class Logger
 {
-    public static class Logger
+    public static void Registrar(Exception erro)
     {
-        public static void Registrar(Exception erro)
+        try
         {
-            try
-            {
-                // Pasta local do usuário do Windows
-                string pasta = Path.Combine(
-                    Environment.GetFolderPath(
-                        Environment.SpecialFolder.LocalApplicationData
-                    ),
-                    "ProjetoGerenciamentoVeiculos",
-                    "Logs"
-                );
+            var pasta = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                "ProjetoGerenciamentoVeiculos", "Logs");
 
-                // Cria a pasta na ocasião em que ela não exista
-                Directory.CreateDirectory(pasta);
-
-                string arquivo = Path.Combine(
-                    pasta,
-                    "erros.txt"
-                );
-
-                // Informações registradas
-                string mensagem =
-                    $"Data: {DateTime.Now:dd/MM/yyyy HH:mm:ss}\n" +
-                    $"Erro: {erro}\n" +
-                    "----------------------------------------\n";
-
-                // Adiciona o erro ao arquivo
-                File.AppendAllText(arquivo, mensagem);
-            }
-            catch (Exception ex)
-            {
-                // Evita que uma falha no log feche a aplicação
-                Debug.WriteLine(
-                    "Não foi possível registrar o erro: " + ex.Message
-                );
-            }
+            Directory.CreateDirectory(pasta);
+            File.AppendAllText(Path.Combine(pasta, "erros.txt"),
+                $"[{DateTimeOffset.Now:dd/MM/yyyy HH:mm:ss zzz}] {erro}{Environment.NewLine}{Environment.NewLine}");
+        }
+        catch (Exception falha)
+        {
+            // Uma falha ao gravar o arquivo não deve ocultar o erro original.
+            Debug.WriteLine(falha);
         }
     }
 }

@@ -1,96 +1,37 @@
-﻿using Npgsql;
 using ProjetoGerenciamentoVeiculos.Models;
 using ProjetoGerenciamentoVeiculos.Repositories;
 
-namespace ProjetoGerenciamentoVeiculos.Services
+namespace ProjetoGerenciamentoVeiculos.Services;
+
+public class MarcaService
 {
-    public class MarcaService
+    private readonly MarcaRepository repositorio = new();
+
+    public Task<List<Marca>> ListarAsync() => repositorio.ListarAsync();
+
+    public Task<Marca> CadastrarAsync(string nome) => repositorio.InserirAsync(ValidarNome(nome));
+
+    public async Task AlterarAsync(int codigo, string nome)
     {
-        private readonly MarcaRepository repository;
+        if (!await repositorio.AlterarAsync(codigo, ValidarNome(nome)))
+            throw new InvalidOperationException("Marca não encontrada. Atualize a lista.");
+    }
 
-        public MarcaService()
-        {
-            repository = new MarcaRepository();
-        }
+    public async Task ExcluirAsync(int codigo)
+    {
+        if (!await repositorio.ExcluirAsync(codigo))
+            throw new InvalidOperationException("Marca não encontrada. Atualize a lista.");
+    }
 
-        // Cadastrar marca
-        public Marca Cadastrar(string nome)
-        {
-            if (string.IsNullOrWhiteSpace(nome))
-            {
-                throw new ArgumentException(
-                    "O nome da marca é obrigatório."
-                );
-            }
+    private static string ValidarNome(string nome)
+    {
+        if (string.IsNullOrWhiteSpace(nome))
+            throw new ArgumentException("Informe o nome da marca.");
 
-            try
-            {
-                return repository.Inserir(nome.Trim());
-            }
-            catch (PostgresException ex) when (ex.SqlState == "23505")
-            {
-                throw new InvalidOperationException(
-                    "Já existe uma marca com esse nome.", ex
-                );
-            }
-        }
+        nome = nome.Trim();
+        if (nome.Length > 100)
+            throw new ArgumentException("Use até 100 caracteres para o nome da marca.");
 
-        // Listar marcas
-        public List<Marca> Listar()
-        {
-            return repository.Listar();
-        }
-
-        // Alterar marca
-        public void Alterar(int codigo, string nome)
-        {
-            if (string.IsNullOrWhiteSpace(nome))
-            {
-                throw new ArgumentException(
-                    "O nome da marca é obrigatório."
-                );
-            }
-
-            try
-            {
-                bool alterou = repository.Alterar(codigo, nome.Trim());
-
-                if (!alterou)
-                {
-                    throw new InvalidOperationException(
-                        "Marca não encontrada."
-                    );
-                }
-            }
-            catch (PostgresException ex) when (ex.SqlState == "23505")
-            {
-                throw new InvalidOperationException(
-                    "Já existe uma marca com esse nome.", ex
-                );
-            }
-        }
-
-        // Excluir marca
-        public void Excluir(int codigo)
-        {
-            try
-            {
-                bool excluiu = repository.Excluir(codigo);
-
-                if (!excluiu)
-                {
-                    throw new InvalidOperationException(
-                        "Marca não encontrada."
-                    );
-                }
-            }
-            catch (PostgresException ex) when (ex.SqlState == "23503")
-            {
-                throw new InvalidOperationException(
-                    "Não é possível excluir uma marca que possui veículos.",
-                    ex
-                );
-            }
-        }
+        return nome;
     }
 }

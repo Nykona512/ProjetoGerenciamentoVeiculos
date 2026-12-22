@@ -1,305 +1,139 @@
-﻿using ProjetoGerenciamentoVeiculos.Models;
+using ProjetoGerenciamentoVeiculos.Models;
 using ProjetoGerenciamentoVeiculos.Services;
-using ProjetoGerenciamentoVeiculos.Utils;
 
-namespace ProjetoGerenciamentoVeiculos.Forms
+namespace ProjetoGerenciamentoVeiculos.Forms;
+
+public partial class FormVeiculos : Form
 {
-    public partial class FormVeiculos : Form
+    private readonly MarcaService marcas = new();
+    private readonly VeiculoService veiculos = new();
+
+    private Veiculo? VeiculoSelecionado => dgvVeiculos.SelectedRows.Count == 1
+        ? dgvVeiculos.SelectedRows[0].DataBoundItem as Veiculo
+        : null;
+
+    public FormVeiculos()
     {
-        private readonly MarcaService marcaService = new MarcaService();
-        private readonly VeiculoService veiculoService = new VeiculoService();
+        InitializeComponent();
+        Cadastro.ConfigurarTabela(dgvVeiculos);
+        LimparCampos();
+    }
 
-        private List<Veiculo> veiculos = new List<Veiculo>();
+    private async void FormVeiculos_Shown(object? sender, EventArgs e)
+    {
+        await Cadastro.ExecutarAsync(this, lblStatus, CarregarDadosAsync);
+        txtPlaca.Focus();
+    }
 
-        private int? codigoSelecionado = null;
+    private async Task CarregarDadosAsync()
+    {
+        var listaMarcas = await marcas.ListarAsync();
+        var listaVeiculos = await veiculos.ListarAsync();
 
-        public FormVeiculos()
-        {
-            InitializeComponent();
+        cmbMarca.DataSource = listaMarcas;
+        dgvVeiculos.DataSource = listaVeiculos;
+        var codigo = dgvVeiculos.Columns[nameof(Veiculo.Codigo)]!;
+        codigo.HeaderText = "Código";
+        codigo.FillWeight = 60;
+        dgvVeiculos.Columns[nameof(Veiculo.Ano)]!.FillWeight = 60;
+        dgvVeiculos.Columns[nameof(Veiculo.Modelo)]!.FillWeight = 160;
+        LimparCampos();
+    }
 
-            // Configura os campos de seleção
-            cmbMarca.DropDownStyle = ComboBoxStyle.DropDownList;
-            cmbTipo.DropDownStyle = ComboBoxStyle.DropDownList;
+    private void LimparCampos()
+    {
+        dgvVeiculos.ClearSelection();
+        txtPlaca.Clear();
+        txtModelo.Clear();
+        txtAno.Text = DateTime.Today.Year.ToString();
+        cmbMarca.SelectedIndex = -1;
+        cmbTipo.SelectedIndex = 0;
+        lblTitulo.Text = "Novo veículo";
+        lblStatus.Text = cmbMarca.Items.Count == 0
+            ? "Cadastre uma marca no menu principal antes de incluir veículos."
+            : "Preencha todos os campos para cadastrar um veículo.";
+        Cadastro.DestacarBotao(btnCadastrar, cmbMarca.Items.Count > 0);
+        Cadastro.DestacarBotao(btnAlterar, false);
+        btnExcluir.Enabled = false;
+    }
 
-            cmbTipo.Items.Add("CARRO");
-            cmbTipo.Items.Add("MOTO");
-
-            // Configura o ano permitido
-            nudAno.Minimum = 1950;
-            nudAno.Maximum = DateTime.Now.Year;
-            nudAno.Value = DateTime.Now.Year;
-
-            // Configura a tabela
-            dgvVeiculos.ReadOnly = true;
-            dgvVeiculos.AllowUserToAddRows = false;
-            dgvVeiculos.SelectionMode =
-                DataGridViewSelectionMode.FullRowSelect;
-
-            dgvVeiculos.MultiSelect = false;
-            dgvVeiculos.AutoSizeColumnsMode =
-                DataGridViewAutoSizeColumnsMode.Fill;
-
-            // Eventos dos botões
-            btnCadastrar.Click += btnCadastrar_Click;
-            btnAlterar.Click += btnAlterar_Click;
-            btnExcluir.Click += btnExcluir_Click;
-            btnLimpar.Click += btnLimpar_Click;
-            btnAtualizar.Click += btnAtualizar_Click;
-
-            // Evento da tabela
-            dgvVeiculos.CellClick += dgvVeiculos_CellClick;
-
-            // Carrega os dados quando a janela abrir
-            Shown += FormVeiculos_Shown;
-        }
-
-        // Carregamento inicial
-        private void FormVeiculos_Shown(object? sender, EventArgs e)
-        {
-            try
-            {
-                CarregarDados();
-            }
-            catch (Exception ex)
-            {
-                MostrarErro(ex);
-            }
-        }
-
-        // Atualiza marcas e veículos
-        private void CarregarDados()
-        {
-            CarregarMarcas();
-            CarregarVeiculos();
-            LimparCampos();
-        }
-
-        // Busca as marcas no PostgreSQL
-        private void CarregarMarcas()
-        {
-            cmbMarca.DataSource = null;
-
-            cmbMarca.DisplayMember = "Nome";
-            cmbMarca.ValueMember = "Codigo";
-
-            cmbMarca.DataSource = marcaService.Listar();
-        }
-
-        // Busca os veículos e exibe na tabela
-        private void CarregarVeiculos()
-        {
-            veiculos = veiculoService.Listar();
-
-            dgvVeiculos.DataSource = null;
-
-            dgvVeiculos.DataSource = veiculos.Select(v => new
-            {
-                v.Codigo,
-                v.Placa,
-                v.Modelo,
-                v.Ano,
-                Marca = v.Marca.Nome,
-                v.Tipo
-            }).ToList();
-
-            dgvVeiculos.ClearSelection();
-        }
-
-        // Limpa a seleção atual
-        private void LimparCampos()
-        {
-            codigoSelecionado = null;
-
-            txtPlaca.Clear();
-            txtModelo.Clear();
-
-            nudAno.Value = DateTime.Now.Year;
-
-            cmbMarca.SelectedIndex = -1;
-            cmbTipo.SelectedIndex = 0;
-
-            dgvVeiculos.ClearSelection();
-
-            txtPlaca.Focus();
-        }
-
-        // Constrói um objeto Carro ou Moto
-        private Veiculo CriarVeiculo()
-        {
-            Veiculo veiculo;
-
-            string tipo = cmbTipo.SelectedItem?.ToString() ?? "";
-
-            if (tipo == "CARRO")
-            {
-                veiculo = new Carro();
-            }
-            else if (tipo == "MOTO")
-            {
-                veiculo = new Moto();
-            }
-            else
-            {
-                throw new ArgumentException(
-                    "Selecione o tipo do veículo."
-                );
-            }
-
-            if (cmbMarca.SelectedItem is not Marca marca)
-            {
-                throw new ArgumentException(
-                    "Selecione uma marca válida."
-                );
-            }
-
-            veiculo.Codigo = codigoSelecionado ?? 0;
-            veiculo.Placa = txtPlaca.Text;
-            veiculo.Modelo = txtModelo.Text;
-            veiculo.Ano = (int)nudAno.Value;
-            veiculo.Marca = marca;
-
-            return veiculo;
-        }
-
-        // Cadastrar
-        private void btnCadastrar_Click(object? sender, EventArgs e)
-        {
-            try
-            {
-                Veiculo veiculo = CriarVeiculo();
-
-                veiculoService.Cadastrar(veiculo);
-
-                MessageBox.Show("Veículo cadastrado com sucesso!");
-
-                CarregarVeiculos();
-                LimparCampos();
-            }
-            catch (Exception ex)
-            {
-                MostrarErro(ex);
-            }
-        }
-
-        // Alterar
-        private void btnAlterar_Click(object? sender, EventArgs e)
-        {
-            if (codigoSelecionado == null)
-            {
-                MessageBox.Show("Selecione um veículo primeiro.");
-                return;
-            }
-
-            try
-            {
-                Veiculo veiculo = CriarVeiculo();
-
-                veiculoService.Alterar(veiculo);
-
-                MessageBox.Show("Veículo alterado com sucesso!");
-
-                CarregarVeiculos();
-                LimparCampos();
-            }
-            catch (Exception ex)
-            {
-                MostrarErro(ex);
-            }
-        }
-
-        // Excluir
-        private void btnExcluir_Click(object? sender, EventArgs e)
-        {
-            if (codigoSelecionado == null)
-            {
-                MessageBox.Show("Selecione um veículo primeiro.");
-                return;
-            }
-
-            DialogResult resposta = MessageBox.Show(
-                "Deseja realmente excluir este veículo?",
-                "Confirmar exclusão",
-                MessageBoxButtons.YesNo,
-                MessageBoxIcon.Question
-            );
-
-            if (resposta != DialogResult.Yes)
-            {
-                return;
-            }
-
-            try
-            {
-                veiculoService.Excluir(codigoSelecionado.Value);
-
-                MessageBox.Show("Veículo excluído com sucesso!");
-
-                CarregarVeiculos();
-                LimparCampos();
-            }
-            catch (Exception ex)
-            {
-                MostrarErro(ex);
-            }
-        }
-
-        // Limpar
-        private void btnLimpar_Click(object? sender, EventArgs e)
+    private void dgvVeiculos_SelectionChanged(object? sender, EventArgs e)
+    {
+        if (VeiculoSelecionado is not Veiculo veiculo)
         {
             LimparCampos();
+            return;
         }
 
-        // Atualizar
-        private void btnAtualizar_Click(object? sender, EventArgs e)
+        txtPlaca.Text = veiculo.Placa;
+        txtModelo.Text = veiculo.Modelo;
+        txtAno.Text = veiculo.Ano.ToString();
+        cmbMarca.SelectedValue = veiculo.Marca.Codigo;
+        cmbTipo.SelectedItem = veiculo.Tipo;
+        lblTitulo.Text = $"Editar veículo #{veiculo.Codigo}";
+        lblStatus.Text = "Use Limpar para iniciar outro cadastro.";
+        Cadastro.DestacarBotao(btnCadastrar, false);
+        Cadastro.DestacarBotao(btnAlterar, true);
+        btnExcluir.Enabled = true;
+    }
+
+    private Veiculo LerCampos()
+    {
+        if (!int.TryParse(txtAno.Text, out int ano))
+            throw new ArgumentException("Informe o ano com quatro dígitos.");
+
+        if (cmbMarca.SelectedItem is not Marca marca)
+            throw new ArgumentException("Selecione uma marca.");
+
+        var veiculo = Veiculo.Criar(cmbTipo.Text);
+        veiculo.Codigo = VeiculoSelecionado?.Codigo ?? 0;
+        veiculo.Placa = txtPlaca.Text;
+        veiculo.Modelo = txtModelo.Text;
+        veiculo.Ano = ano;
+        veiculo.Marca = marca;
+        return veiculo;
+    }
+
+    private async void btnCadastrar_Click(object? sender, EventArgs e)
+    {
+        await GravarAsync(() => veiculos.CadastrarAsync(LerCampos()), "Veículo cadastrado.");
+    }
+
+    private async void btnAlterar_Click(object? sender, EventArgs e)
+    {
+        if (VeiculoSelecionado != null)
+            await GravarAsync(() => veiculos.AlterarAsync(LerCampos()), "Veículo alterado.");
+    }
+
+    private async void btnExcluir_Click(object? sender, EventArgs e)
+    {
+        if (VeiculoSelecionado is Veiculo veiculo &&
+            Cadastro.ConfirmarExclusao(this, $"o veículo de placa {veiculo.Placa}"))
+            await GravarAsync(() => veiculos.ExcluirAsync(veiculo.Codigo), "Veículo excluído.");
+    }
+
+    private async Task GravarAsync(Func<Task> gravar, string mensagem)
+    {
+        await Cadastro.ExecutarAsync(this, lblStatus, async () =>
         {
-            try
-            {
-                CarregarDados();
-            }
-            catch (Exception ex)
-            {
-                MostrarErro(ex);
-            }
-        }
+            await gravar();
+            LimparCampos();
+            lblStatus.Text = mensagem + " Atualize a lista.";
+            await CarregarDadosAsync();
+            lblStatus.Text = mensagem;
+        });
+        txtPlaca.Focus();
+    }
 
-        // Selecionar um veículo da tabela
-        private void dgvVeiculos_CellClick(
-            object? sender,
-            DataGridViewCellEventArgs e)
-        {
-            if (e.RowIndex < 0)
-            {
-                return;
-            }
+    private void btnLimpar_Click(object? sender, EventArgs e)
+    {
+        LimparCampos();
+        txtPlaca.Focus();
+    }
 
-            int codigo = Convert.ToInt32(
-                dgvVeiculos.Rows[e.RowIndex].Cells["Codigo"].Value
-            );
-
-            Veiculo? veiculo = veiculos.Find(
-                v => v.Codigo == codigo
-            );
-
-            if (veiculo == null)
-            {
-                return;
-            }
-
-            codigoSelecionado = veiculo.Codigo;
-
-            txtPlaca.Text = veiculo.Placa;
-            txtModelo.Text = veiculo.Modelo;
-
-            nudAno.Value = veiculo.Ano;
-
-            cmbMarca.SelectedValue = veiculo.Marca.Codigo;
-            cmbTipo.SelectedItem = veiculo.Tipo;
-        }
-
-        // Exibe mensagens de erro
-        private void MostrarErro(Exception ex)
-        {
-            TratadorErros.Mostrar(ex);
-        }
+    private async void btnAtualizar_Click(object? sender, EventArgs e)
+    {
+        await Cadastro.ExecutarAsync(this, lblStatus, CarregarDadosAsync);
+        txtPlaca.Focus();
     }
 }

@@ -1,10 +1,6 @@
-﻿namespace ProjetoGerenciamentoVeiculos.Models
+namespace ProjetoGerenciamentoVeiculos.Models;
+
+public class Moto : Veiculo
 {
-    public class Moto : Veiculo
-    {
-        public override string Tipo
-        {
-            get { return "MOTO"; }
-        }
-    }
+    public override string Tipo => "MOTO";
 }

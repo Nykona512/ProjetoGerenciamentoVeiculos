@@ -1,111 +1,100 @@
-﻿namespace ProjetoGerenciamentoVeiculos.Forms
+namespace ProjetoGerenciamentoVeiculos.Forms
 {
     partial class FormPrincipal
     {
-        /// <summary>
-        /// Required designer variable.
-        /// </summary>
         private System.ComponentModel.IContainer components = null;
 
-        /// <summary>
-        /// Clean up any resources being used.
-        /// </summary>
-        /// <param name="disposing">true if managed resources should be disposed; otherwise, false.</param>
         protected override void Dispose(bool disposing)
         {
-            if (disposing && (components != null))
-            {
-                components.Dispose();
-            }
+            if (disposing)
+                components?.Dispose();
             base.Dispose(disposing);
         }
 
         #region Windows Form Designer generated code
 
-        /// <summary>
-        /// Required method for Designer support - do not modify
-        /// the contents of this method with the code editor.
-        /// </summary>
         private void InitializeComponent()
         {
-            btnTestarConexao = new Button();
-            btnTestarMarcas = new Button();
+            lblTitulo = new Label();
+            lblResumo = new Label();
             btnMarcas = new Button();
-            btnTestarVeiculos = new Button();
             btnVeiculos = new Button();
             SuspendLayout();
-            // 
-            // btnTestarConexao
-            // 
-            btnTestarConexao.Location = new Point(12, 115);
-            btnTestarConexao.Name = "btnTestarConexao";
-            btnTestarConexao.Size = new Size(180, 40);
-            btnTestarConexao.TabIndex = 0;
-            btnTestarConexao.Text = "Testar conexão";
-            btnTestarConexao.UseVisualStyleBackColor = true;
-            btnTestarConexao.Click += btnTestarConexao_Click;
-            // 
-            // btnTestarMarcas
-            // 
-            btnTestarMarcas.Location = new Point(12, 161);
-            btnTestarMarcas.Name = "btnTestarMarcas";
-            btnTestarMarcas.Size = new Size(180, 40);
-            btnTestarMarcas.TabIndex = 1;
-            btnTestarMarcas.Text = "Testar marcas";
-            btnTestarMarcas.UseVisualStyleBackColor = true;
-            btnTestarMarcas.Click += btnTestarMarcas_Click;
-            // 
+            //
+            // lblTitulo
+            //
+            lblTitulo.AutoSize = true;
+            lblTitulo.Font = new Font("Segoe UI Semibold", 17F, FontStyle.Bold);
+            lblTitulo.ForeColor = Color.FromArgb(23, 45, 70);
+            lblTitulo.Location = new Point(24, 22);
+            lblTitulo.Name = "lblTitulo";
+            lblTitulo.TabIndex = 0;
+            lblTitulo.Text = "Gerenciamento de veículos";
+            //
+            // lblResumo
+            //
+            lblResumo.AutoSize = true;
+            lblResumo.Font = new Font("Segoe UI", 10F);
+            lblResumo.ForeColor = Color.FromArgb(75, 91, 110);
+            lblResumo.Location = new Point(26, 62);
+            lblResumo.Name = "lblResumo";
+            lblResumo.TabIndex = 1;
+            lblResumo.Text = "Escolha o cadastro que deseja acessar.";
+            //
             // btnMarcas
-            // 
-            btnMarcas.Location = new Point(12, 23);
+            //
+            btnMarcas.BackColor = Color.FromArgb(22, 87, 150);
+            btnMarcas.FlatAppearance.BorderSize = 0;
+            btnMarcas.FlatStyle = FlatStyle.Flat;
+            btnMarcas.Font = new Font("Segoe UI Semibold", 11F, FontStyle.Bold);
+            btnMarcas.ForeColor = Color.White;
+            btnMarcas.Location = new Point(28, 108);
             btnMarcas.Name = "btnMarcas";
-            btnMarcas.Size = new Size(180, 40);
+            btnMarcas.Size = new Size(364, 48);
             btnMarcas.TabIndex = 2;
-            btnMarcas.Text = "Gerenciar marcas";
-            btnMarcas.UseVisualStyleBackColor = true;
+            btnMarcas.Text = "Gerenciar &marcas";
+            btnMarcas.UseVisualStyleBackColor = false;
             btnMarcas.Click += btnMarcas_Click;
-            // 
-            // btnTestarVeiculos
-            // 
-            btnTestarVeiculos.Location = new Point(12, 207);
-            btnTestarVeiculos.Name = "btnTestarVeiculos";
-            btnTestarVeiculos.Size = new Size(180, 40);
-            btnTestarVeiculos.TabIndex = 3;
-            btnTestarVeiculos.Text = "Testar veículos";
-            btnTestarVeiculos.UseVisualStyleBackColor = true;
-            btnTestarVeiculos.Click += btnTestarVeiculos_Click;
-            // 
+            //
             // btnVeiculos
-            // 
-            btnVeiculos.Location = new Point(12, 69);
+            //
+            btnVeiculos.BackColor = Color.FromArgb(22, 87, 150);
+            btnVeiculos.FlatAppearance.BorderSize = 0;
+            btnVeiculos.FlatStyle = FlatStyle.Flat;
+            btnVeiculos.Font = new Font("Segoe UI Semibold", 11F, FontStyle.Bold);
+            btnVeiculos.ForeColor = Color.White;
+            btnVeiculos.Location = new Point(28, 168);
             btnVeiculos.Name = "btnVeiculos";
-            btnVeiculos.Size = new Size(180, 40);
-            btnVeiculos.TabIndex = 4;
-            btnVeiculos.Text = "Gerenciar veículos";
-            btnVeiculos.UseVisualStyleBackColor = true;
+            btnVeiculos.Size = new Size(364, 48);
+            btnVeiculos.TabIndex = 3;
+            btnVeiculos.Text = "Gerenciar &veículos";
+            btnVeiculos.UseVisualStyleBackColor = false;
             btnVeiculos.Click += btnVeiculos_Click;
-            // 
+            //
             // FormPrincipal
-            // 
+            //
             AutoScaleDimensions = new SizeF(7F, 15F);
             AutoScaleMode = AutoScaleMode.Font;
-            ClientSize = new Size(800, 450);
+            BackColor = Color.White;
+            ClientSize = new Size(420, 245);
             Controls.Add(btnVeiculos);
-            Controls.Add(btnTestarVeiculos);
             Controls.Add(btnMarcas);
-            Controls.Add(btnTestarMarcas);
-            Controls.Add(btnTestarConexao);
+            Controls.Add(lblResumo);
+            Controls.Add(lblTitulo);
+            FormBorderStyle = FormBorderStyle.FixedSingle;
+            MaximizeBox = false;
             Name = "FormPrincipal";
-            Text = "FormPrincipal";
+            StartPosition = FormStartPosition.CenterScreen;
+            Text = "Gerenciamento de veículos";
             ResumeLayout(false);
+            PerformLayout();
         }
 
         #endregion
 
-        private Button btnTestarConexao;
-        private Button btnTestarMarcas;
+        private Label lblTitulo;
+        private Label lblResumo;
         private Button btnMarcas;
-        private Button btnTestarVeiculos;
         private Button btnVeiculos;
     }
 }

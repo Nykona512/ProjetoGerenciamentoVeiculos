@@ -1,19 +1,20 @@
 services:
   postgres:
     image: postgres:17
-    container_name: gerenciador_veiculos_db
-
     environment:
-      POSTGRES_DB: ${VEICULOS_DB_NAME}
-      POSTGRES_USER: ${VEICULOS_DB_USER}
-      POSTGRES_PASSWORD: ${VEICULOS_DB_PASSWORD}
-
+      POSTGRES_DB: ${VEICULOS_DB_NAME:?Defina VEICULOS_DB_NAME no .env}
+      POSTGRES_USER: ${VEICULOS_DB_USER:?Defina VEICULOS_DB_USER no .env}
+      POSTGRES_PASSWORD: ${VEICULOS_DB_PASSWORD:?Defina VEICULOS_DB_PASSWORD no .env}
     ports:
-      - "127.0.0.1:${VEICULOS_DB_PORT}:5432"
-
+      - "127.0.0.1:${VEICULOS_DB_PORT:?Defina VEICULOS_DB_PORT no .env}:5432"
     volumes:
       - dados_veiculos:/var/lib/postgresql/data
       - ./Database/01_criar_banco.sql:/docker-entrypoint-initdb.d/01_criar_banco.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 2s
+      timeout: 5s
+      retries: 30
 
 volumes:
   dados_veiculos:

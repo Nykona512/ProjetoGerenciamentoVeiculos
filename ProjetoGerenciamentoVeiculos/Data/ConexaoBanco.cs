@@ -1,108 +1,82 @@
-﻿
 using Npgsql;
 
-namespace GerenciadorVeiculos.Data
+namespace ProjetoGerenciamentoVeiculos.Data;
+
+internal static class ConexaoBanco
 {
-    public static class ConexaoBanco
+    private static readonly Lazy<NpgsqlDataSource> Fonte = new(CriarFonte);
+
+    public static NpgsqlCommand CriarComando(string sql) => Fonte.Value.CreateCommand(sql);
+
+    private static NpgsqlDataSource CriarFonte()
     {
-        private static readonly NpgsqlDataSource dataSource =
-            NpgsqlDataSource.Create(CriarStringConexao());
+        var configuracoes = LerArquivoEnv();
 
-        private static string CriarStringConexao()
+        string Obter(string chave)
         {
-            // Busca as configurações no arquivo .env
-            var configuracoes = LerArquivoEnv();
+            var valor = Environment.GetEnvironmentVariable(chave);
+            if (string.IsNullOrWhiteSpace(valor))
+                configuracoes.TryGetValue(chave, out valor);
 
-            string Obter(string nome)
-            {
-                // Variáveis do Windows têm prioridade
-                string? valor = Environment.GetEnvironmentVariable(nome);
+            if (string.IsNullOrWhiteSpace(valor))
+                throw new InvalidOperationException($"Defina {chave} no arquivo .env e reinicie o programa.");
 
-                if (!string.IsNullOrWhiteSpace(valor))
-                    return valor;
-
-                return configuracoes.TryGetValue(nome, out var resultado)
-                    ? resultado
-                    : "";
-            }
-
-            string host = Obter("VEICULOS_DB_HOST");
-            string banco = Obter("VEICULOS_DB_NAME");
-            string usuario = Obter("VEICULOS_DB_USER");
-            string senha = Obter("VEICULOS_DB_PASSWORD");
-
-            if (!int.TryParse(Obter("VEICULOS_DB_PORT"), out int porta)
-                || porta < 1 || porta > 65535)
-            {
-                throw new InvalidOperationException(
-                    "A porta do banco não está configurada corretamente.");
-            }
-
-            if (string.IsNullOrWhiteSpace(host) ||
-                string.IsNullOrWhiteSpace(banco) ||
-                string.IsNullOrWhiteSpace(usuario) ||
-                string.IsNullOrEmpty(senha))
-            {
-                throw new InvalidOperationException(
-                    "Configurações do banco incompletas. Verifique o .env.");
-            }
-
-            var builder = new NpgsqlConnectionStringBuilder
-            {
-                Host = host,
-                Port = porta,
-                Database = banco,
-                Username = usuario,
-                Password = senha
-            };
-
-            return builder.ConnectionString;
+            return valor;
         }
 
-        private static Dictionary<string, string> LerArquivoEnv()
+        if (!int.TryParse(Obter("VEICULOS_DB_PORT"), out int porta) || porta is < 1 or > 65535)
+            throw new InvalidOperationException("Informe uma porta entre 1 e 65535 no .env e reinicie o programa.");
+
+        var conexao = new NpgsqlConnectionStringBuilder
         {
-            var valores = new Dictionary<string, string>();
+            Host = Obter("VEICULOS_DB_HOST"),
+            Port = porta,
+            Database = Obter("VEICULOS_DB_NAME"),
+            Username = Obter("VEICULOS_DB_USER"),
+            Password = Obter("VEICULOS_DB_PASSWORD"),
+            Timeout = 5,
+            CommandTimeout = 15
+        };
 
-            // Procura o .env perto do executável.
-            DirectoryInfo? pasta =
-                new DirectoryInfo(AppContext.BaseDirectory);
+        return NpgsqlDataSource.Create(conexao.ConnectionString);
+    }
 
-            for (int i = 0; i < 4 && pasta != null; i++)
+    private static Dictionary<string, string> LerArquivoEnv()
+    {
+        var valores = new Dictionary<string, string>();
+        var arquivo = Path.Combine(AppContext.BaseDirectory, ".env");
+
+        // Durante o desenvolvimento, o executável fica em bin/<configuração>/<framework>.
+        if (!File.Exists(arquivo))
+        {
+            for (var pasta = new DirectoryInfo(AppContext.BaseDirectory); pasta != null; pasta = pasta.Parent)
             {
-                string arquivo = Path.Combine(pasta.FullName, ".env");
-
-                if (File.Exists(arquivo))
+                if (File.Exists(Path.Combine(pasta.FullName, "ProjetoGerenciamentoVeiculos.csproj")))
                 {
-                    foreach (string linha in File.ReadAllLines(arquivo))
-                    {
-                        string texto = linha.Trim();
-
-                        if (texto.Length == 0 || texto.StartsWith("#"))
-                            continue;
-
-                        int separador = texto.IndexOf('=');
-
-                        if (separador <= 0)
-                            continue;
-
-                        string chave = texto[..separador].Trim();
-                        string valor = texto[(separador + 1)..].Trim();
-
-                        valores[chave] = valor;
-                    }
-
+                    arquivo = Path.Combine(pasta.FullName, ".env");
                     break;
                 }
-
-                pasta = pasta.Parent;
             }
+        }
 
+        if (!File.Exists(arquivo))
             return valores;
+
+        foreach (string linha in File.ReadLines(arquivo))
+        {
+            string texto = linha.Trim();
+            int separador = texto.IndexOf('=');
+            if (texto.StartsWith('#') || separador <= 0)
+                continue;
+
+            string chave = texto[..separador].Trim();
+            string valor = texto[(separador + 1)..].Trim();
+            if (valor.Length >= 2 && valor[0] is '\'' or '"' && valor[^1] == valor[0])
+                valor = valor[1..^1];
+
+            valores[chave] = valor;
         }
 
-        public static NpgsqlConnection AbrirConexao()
-        {
-            return dataSource.OpenConnection();
-        }
+        return valores;
     }
 }
