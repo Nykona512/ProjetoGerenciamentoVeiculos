@@ -35,12 +35,20 @@ CREATE TABLE IF NOT EXISTS log_transacao (
     CONSTRAINT ck_log_operacao CHECK (operacao IN ('INSERT', 'UPDATE', 'DELETE'))
 );
 
--- TRIM por padrão remove só espaços comuns. Trate também tabulações e quebras de linha
--- em dados inseridos diretamente por SQL, antes das restrições e dos índices únicos.
+-- Remova nas extremidades os mesmos espaços que o Trim do .NET reconhece.
+-- O segundo argumento do btrim é um conjunto de caracteres, não uma expressão regular.
+CREATE OR REPLACE FUNCTION aparar_espacos(text)
+RETURNS text LANGUAGE sql IMMUTABLE STRICT AS $$
+    SELECT btrim($1,
+        E'\t\n\013\f\r \u0085\u00A0\u1680' ||
+        E'\u2000\u2001\u2002\u2003\u2004\u2005\u2006\u2007\u2008\u2009\u200A' ||
+        E'\u2028\u2029\u202F\u205F\u3000');
+$$;
+
 CREATE OR REPLACE FUNCTION normalizar_nome_marca()
 RETURNS TRIGGER AS $$
 BEGIN
-    NEW.nome := btrim(NEW.nome, E' \t\n\r\f\013\u00A0');
+    NEW.nome := aparar_espacos(NEW.nome);
     RETURN NEW;
 END;
 $$ LANGUAGE plpgsql;
@@ -52,8 +60,8 @@ FOR EACH ROW EXECUTE FUNCTION normalizar_nome_marca();
 CREATE OR REPLACE FUNCTION validar_ano_veiculo()
 RETURNS TRIGGER AS $$
 BEGIN
-    NEW.placa := upper(btrim(NEW.placa, E' \t\n\r\f\013\u00A0'));
-    NEW.modelo := btrim(NEW.modelo, E' \t\n\r\f\013\u00A0');
+    NEW.placa := upper(aparar_espacos(NEW.placa));
+    NEW.modelo := aparar_espacos(NEW.modelo);
 
     IF NEW.ano > EXTRACT(YEAR FROM CURRENT_DATE) THEN
         RAISE EXCEPTION 'O ano do veículo não pode ser maior que o ano atual.'

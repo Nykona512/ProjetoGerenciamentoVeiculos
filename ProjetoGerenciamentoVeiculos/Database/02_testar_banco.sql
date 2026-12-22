@@ -45,6 +45,12 @@ BEGIN
     PERFORM pg_temp.esperar_erro(format('UPDATE veiculo SET marca_codigo = -1 WHERE codigo = %s', id_veiculo), '23503');
     PERFORM pg_temp.esperar_erro(format('UPDATE veiculo SET tipo = ''OUTRO'' WHERE codigo = %s', id_veiculo), '23514');
 
+    -- U+2003 é um espaço Unicode que pode vir de texto colado.
+    PERFORM pg_temp.esperar_erro('INSERT INTO marca (nome) VALUES (chr(8195))', '23514');
+    PERFORM pg_temp.esperar_erro(format('UPDATE veiculo SET placa = chr(8195) WHERE codigo = %s', id_veiculo), '23514');
+    PERFORM pg_temp.esperar_erro(format('UPDATE veiculo SET modelo = chr(8195) WHERE codigo = %s', id_veiculo), '23514');
+    PERFORM pg_temp.esperar_erro('INSERT INTO marca (nome) VALUES (chr(8195) || ''Marca de teste'')', '23505');
+
     UPDATE marca SET nome = 'Marca alterada' WHERE codigo = id_marca;
     UPDATE veiculo SET modelo = 'Modelo atualizado', ano = ano_atual, tipo = 'MOTO'
         WHERE codigo = id_veiculo;
